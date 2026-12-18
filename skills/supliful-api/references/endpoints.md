@@ -33,32 +33,33 @@ Path `id` is a UUID. Returns one `Product`. Errors: 400, 401, 403, 404, 429.
 
 ### Product
 
-| Field | Type | Notes |
-|---|---|---|
-| id | uuid | Use this to order |
-| name | string | |
-| shortDescription | string | One-line summary for a tile |
-| description | string | Full text for a product page |
-| sku | string or null | Merchant's SKU, not unique |
-| retailPrice | number | Merchant's consumer price in USD. A suggestion for your storefront, never what Supliful charges |
-| imageUrl | uri or null | May point at one of `mockupUrls` |
-| mockupUrls | uri[] | Newest first, may be empty |
-| dimensions | `{width, height, length, unit}` or null | unit: INCH, CENTIMETER, MILLIMETER. Outer container, for rating shipping |
-| weight | `{value, unit}` or null | unit: OUNCE, POUND, GRAM, KILOGRAM |
-| available | boolean | Snapshot, not a reservation. False means stop selling |
-| status | `active` or `discontinued` | Discontinued still resolves; a new order naming it is refused with 422 |
-| updatedAt | date-time | Changes when name, description, SKU, retail price or artwork change. Poll this to sync |
+| Field            | Type                                    | Notes                                                                                           |
+| ---------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| id               | uuid                                    | Use this to order                                                                               |
+| name             | string                                  |                                                                                                 |
+| shortDescription | string                                  | One-line summary for a tile                                                                     |
+| description      | string                                  | Full text for a product page                                                                    |
+| sku              | string or null                          | Merchant's SKU, not unique                                                                      |
+| retailPrice      | number                                  | Merchant's consumer price in USD. A suggestion for your storefront, never what Supliful charges |
+| imageUrl         | uri or null                             | May point at one of `mockupUrls`                                                                |
+| mockupUrls       | uri[]                                   | Newest first, may be empty                                                                      |
+| dimensions       | `{width, height, length, unit}` or null | unit: INCH, CENTIMETER, MILLIMETER. Outer container, for rating shipping                        |
+| weight           | `{value, unit}` or null                 | unit: OUNCE, POUND, GRAM, KILOGRAM                                                              |
+| available        | boolean                                 | Snapshot, not a reservation. False means stop selling                                           |
+| status           | `active` or `discontinued`              | Discontinued still resolves; a new order naming it is refused with 422                          |
+| updatedAt        | date-time                               | Changes when name, description, SKU, retail price or artwork change. Poll this to sync          |
 
 ## POST /v1/orders
 
 Headers: `Idempotency-Key` optional string 1..255. Body `CreateOrder`:
 
-| Field | Type | Notes |
-|---|---|---|
-| externalOrderId | string 1..200, optional | Your id. Used as the idempotency key when the header is absent. Unique per connection |
-| shippingAddress | OrderAddress, required | |
-| lines | OrderLineInput[] 1..100, required | |
-| testMode | boolean, optional | Creates a throwaway `test_` order. Omit for a real, charged order |
+| Field           | Type                              | Notes                                                                                 |
+| --------------- | --------------------------------- | ------------------------------------------------------------------------------------- |
+| externalOrderId | string 1..200, optional           | Your id. Used as the idempotency key when the header is absent. Unique per connection |
+| shippingAddress | OrderAddress, required            |                                                                                       |
+| customerEmail   | email ..254, required             | The buyer's email, never the merchant's. Carrier tracking mail goes to it             |
+| lines           | OrderLineInput[] 1..100, required |                                                                                       |
+| testMode        | boolean, optional                 | Creates a throwaway `test_` order. Omit for a real, charged order                     |
 
 OrderAddress: `firstName`\*, `lastName`\* (1..100), `name` (1..200), `company` (..200), `phone` (..50),
 `address1`\* (1..200), `address2` (..200), `city`\* (1..100), `stateCode` (..10), `zip`\* (1..20),
@@ -96,18 +97,19 @@ A real order is charged to the merchant at creation. If that charge fails, the o
 Path `orderId` is Supliful's id **or** your `externalOrderId` (1..200), for test orders too.
 Returns `OrderDetail`:
 
-| Field | Type | Notes |
-|---|---|---|
-| id | string | |
-| testMode | boolean | |
-| externalOrderId | string or null | Null for orders the merchant placed another way |
-| status | enum | `NEW`, `PROCESSING`, `ACCEPTED`, `IN_PROGRESS`, `COMPLETED`, `CANCELED`, `RETURNED` |
-| onHold | boolean | Separate from status; a held order keeps its status |
-| onHoldReasons | enum[] | `out_of_stock`, `payment_required`, `subscription_required`, `label_issue`, `invalid_address`, `customs_information_required`, `internal_review` |
-| createdAt | date-time | |
-| shippingAddress | object or null | Every field present: name, firstName, lastName, address1, city, zip, countryCode; company, phone, address2 and stateCode may be null |
-| lines | OrderLine[] | `{id, productId, quantity, shipmentId or null}` |
-| shipments | OrderShipment[] | Empty until the first parcel is prepared |
+| Field           | Type            | Notes                                                                                                                                            |
+| --------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| id              | string          |                                                                                                                                                  |
+| testMode        | boolean         |                                                                                                                                                  |
+| externalOrderId | string or null  | Null for orders the merchant placed another way                                                                                                  |
+| status          | enum            | `NEW`, `PROCESSING`, `ACCEPTED`, `IN_PROGRESS`, `COMPLETED`, `CANCELED`, `RETURNED`                                                              |
+| onHold          | boolean         | Separate from status; a held order keeps its status                                                                                              |
+| onHoldReasons   | enum[]          | `out_of_stock`, `payment_required`, `subscription_required`, `label_issue`, `invalid_address`, `customs_information_required`, `internal_review` |
+| createdAt       | date-time       |                                                                                                                                                  |
+| shippingAddress | object or null  | Every field present: name, firstName, lastName, address1, city, zip, countryCode; company, phone, address2 and stateCode may be null             |
+| customerEmail   | string or null  | The email stored on the order, which carrier tracking mail goes to                                                                               |
+| lines           | OrderLine[]     | `{id, productId, quantity, shipmentId or null}`                                                                                                  |
+| shipments       | OrderShipment[] | Empty until the first parcel is prepared                                                                                                         |
 
 OrderShipment: `{id, status: pending|shipped|returned, trackingNumber or null, trackingUrl or null, createdAt, lineIds[]}`.
 An order can ship in parts: compare `lineIds` against `lines` rather than assuming one shipment.
@@ -122,15 +124,15 @@ order past its two hours).
 
 ### Status
 
-| Status | Meaning | Cancelable |
-|---|---|---|
-| `NEW` | Placed, not yet accepted. Accepted automatically about two hours after creation | Yes |
-| `PROCESSING` | Rare; the order requires additional review before it is accepted | No |
-| `ACCEPTED` | Accepted for fulfilment | No |
-| `IN_PROGRESS` | A warehouse has it | No |
-| `COMPLETED` | Every line shipped. Terminal | No |
-| `CANCELED` | Canceled by you or by Supliful. Terminal | No |
-| `RETURNED` | A shipment came back to the warehouse | No |
+| Status        | Meaning                                                                                                                                                                            | Cancelable |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `NEW`         | Placed, not yet accepted. Accepted automatically about two hours after creation                                                                                                    | Yes        |
+| `PROCESSING`  | Rare; the order requires additional review before it is accepted                                                                                                                   | No         |
+| `ACCEPTED`    | Accepted for fulfilment                                                                                                                                                            | No         |
+| `IN_PROGRESS` | A warehouse has it                                                                                                                                                                 | No         |
+| `COMPLETED`   | Every line shipped. Terminal                                                                                                                                                       | No         |
+| `CANCELED`    | Canceled by you or by Supliful. Terminal                                                                                                                                           | No         |
+| `RETURNED`    | No longer produced: a return is reported on the shipment (`returned`) and by `order.shipmentReturned`, and the order keeps its status. An older order can still carry it. Terminal | No         |
 
 A held order keeps its status; `onHold` is independent of this table. An order whose payment
 failed can also be canceled, whatever its status.
@@ -170,7 +172,7 @@ Rules the sandbox enforces:
 - It starts `NEW` (or `PROCESSING` when a real order would require
   additional review) and stays there until you move it; it is never accepted by itself.
 - `process` needs `NEW`; `accept` needs `NEW` or `PROCESSING`; `ship` is refused while the order is
-  on hold; a settled order (completed, canceled, returned) only allows `returnShipment`. A
+  on hold; a settled order (completed, canceled, or returned from before the change) only allows `returnShipment`, which leaves the order's status as it was. A
   transition that is not allowed answers `422 validation-failed`.
 - `ship` takes `lineIds` (the `test_` line ids from the order) to rehearse a partial shipment; it
   defaults to every unshipped line.
